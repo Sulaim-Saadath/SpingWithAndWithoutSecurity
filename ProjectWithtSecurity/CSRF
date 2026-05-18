@@ -1,0 +1,96 @@
+How CSRF works in your setup
+1) Browser/Postman first asks for a CSRF token
+
+You call:
+
+GET /csrf-token
+
+Your controller does this:
+
+CsrfToken token = (CsrfToken) request.getAttribute("_csrf");
+return token.getToken();
+
+So Spring gives you the current CSRF token for that request/session.
+
+2) Spring also keeps track of the session
+
+CSRF protection is tied to the same session, so the token alone is not enough. The request usually also needs the same session cookie like JSESSIONID.
+
+3) For the protected POST request, send the token back
+
+Now call:
+
+POST /ola
+
+Send:
+
+Authorization → Basic Auth
+Header → CSRF token header
+Cookie → same session cookie from the token request
+4) The header name must match the CSRF repository
+
+Common cases:
+
+Default/session-based CSRF: X-CSRF-TOKEN
+Cookie-based CSRF: X-XSRF-TOKEN
+
+That is why sometimes X-CSRF-TOKEN looks “invalid” — the backend may be expecting the other one.
+
+Best implementation for your project
+
+Use this config if you want CSRF to work nicely in Postman:
+
+@Bean
+public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    http
+        .csrf(csrf -> csrf
+            .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+        )
+        .authorizeHttpRequests(auth -> auth
+            .requestMatchers("/hello", "/hi", "/csrf-token").permitAll()
+            .requestMatchers("/ola").authenticated()
+            .anyRequest().permitAll()
+        )
+        .httpBasic(Customizer.withDefaults())
+        .formLogin(form -> form.disable());
+
+    return http.build();
+}
+
+That version is much easier to test because the token can also be stored in a cookie.
+
+The exact flow in Postman
+Request 1
+
+GET http://localhost:8080/csrf-token
+
+You may get a token string response.
+
+Request 2
+
+POST http://localhost:8080/ola
+
+Add:
+
+Basic Auth
+CSRF header with the token value
+Keep the same cookies from the previous request
+Important points about CSRF
+CSRF protects against unauthorized actions sent from another site.
+It matters mostly for session-based authentication.
+It is mainly required for POST, PUT, DELETE, PATCH requests.
+GET requests are usually not blocked by CSRF.
+The CSRF token is not login credentials.
+A correct token without the correct session can still fail.
+For stateless JWT APIs, CSRF is often disabled.
+For browser form login, CSRF is usually kept enabled.
+Easy note to remember
+
+CSRF = “Are you really the same user who started this session?”
+
+Token + session cookie = valid request.
+Token only = often rejected.
+
+Short study note
+
+CSRF (Cross-Site Request Forgery) is a security feature that prevents a malicious website from making unwanted POST/PUT/DELETE requests on behalf of a logged-in user. Spring Security generates a token, sends it to the client, and checks that the same token comes back with the request. If the token is missing or wrong, Spring returns 403 Forbidden.

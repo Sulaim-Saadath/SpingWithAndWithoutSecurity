@@ -1,0 +1,339 @@
+CLIENT (Browser / Postman)
+        |
+        | 1. Sends Request
+        |    username + password
+        v
+-------------------------------------------------
+|          SECURITY FILTER CHAIN                |
+|  (Main security gate of Spring Security)      |
+-------------------------------------------------
+        |
+        | 2. Request intercepted
+        v
+-------------------------------------------------
+|         AUTHENTICATION FILTER                 |
+| (Extracts username and password from request) |
+-------------------------------------------------
+        |
+        | 3. Creates Authentication object
+        v
+-------------------------------------------------
+|         AUTHENTICATION MANAGER                |
+|   (Main boss that manages authentication)     |
+-------------------------------------------------
+        |
+        | 4. Delegates verification
+        v
+-------------------------------------------------
+|        AUTHENTICATION PROVIDER                |
+| (Actually checks credentials and validity)    |
+-------------------------------------------------
+        |
+        | 5. Loads user details
+        v
+-------------------------------------------------
+|          USER DETAILS SERVICE                 |
+|   (Fetches user from DB/Memory/etc)           |
+-------------------------------------------------
+        |
+        | 6. Returns stored password + roles
+        v
+-------------------------------------------------
+|            PASSWORD ENCODER                   |
+|   (Compares encrypted passwords safely)       |
+-------------------------------------------------
+        |
+        | 7. Password matched successfully
+        v
+-------------------------------------------------
+|           SECURITY CONTEXT                    |
+| (Stores current logged-in user information)   |
+-------------------------------------------------
+        |
+        | 8. Authentication successful
+        v
+-------------------------------------------------
+|            SPRING BOOT APP                    |
+|         (Controller / APIs executed)          |
+-------------------------------------------------
+        |
+        | 9. Response returned
+        v
+      CLIENT
+      
+      1. Security Filter Chain
+What is it?
+
+The main security gatekeeper of Spring Security.
+
+Every request first enters here.
+
+Responsibilities
+
+✅ Intercepts all requests
+✅ Applies security rules
+✅ Decides public/private APIs
+✅ Starts authentication process
+
+Example
+http.authorizeHttpRequests(auth -> auth
+    .requestMatchers("/hello").permitAll()
+    .requestMatchers("/admin").authenticated()
+)
+Real Meaning
+"/hello" → public
+"/admin" → login required
+Important Point
+
+Without Security Filter Chain:
+
+❌ Spring Security cannot protect APIs.
+
+2. Authentication Filter
+What is it?
+
+A filter that extracts login details from request.
+
+Example:
+
+username
+password
+JWT token
+Responsibilities
+
+✅ Reads credentials from request
+✅ Creates Authentication object
+✅ Sends it to AuthenticationManager
+
+Example
+
+If request contains:
+
+user:user123
+
+Filter creates:
+
+new UsernamePasswordAuthenticationToken(
+    "user",
+    "user123"
+)
+Important Point
+
+Filter DOES NOT verify password.
+
+It only collects credentials.
+
+3. Authentication Manager
+What is it?
+
+Main manager responsible for authentication.
+
+Think of it as:
+
+"Who can verify this user?"
+Responsibilities
+
+✅ Receives Authentication object
+✅ Delegates to AuthenticationProvider
+
+Important Point
+
+AuthenticationManager usually DOES NOT verify passwords itself.
+
+It delegates work.
+
+4. Authentication Provider
+What is it?
+
+The actual verifier of credentials.
+
+Responsibilities
+
+✅ Checks username exists
+✅ Verifies password
+✅ Checks roles/authorities
+
+Internal Work
+
+Uses:
+
+UserDetailsService
+PasswordEncoder
+Important Point
+
+This is the component that says:
+
+"Valid user"
+or
+"Invalid credentials"
+5. UserDetailsService
+What is it?
+
+Loads user information from source.
+
+Sources can be:
+
+Database
+Memory
+LDAP
+External service
+Main Method
+loadUserByUsername(username)
+Responsibilities
+
+Returns:
+
+username
+password
+roles
+authorities
+Example
+User.withUsername("user")
+    .password("{noop}user123")
+    .roles("USER")
+Important Point
+
+UserDetailsService only FETCHES user data.
+
+It does NOT verify passwords.
+
+6. Password Encoder
+What is it?
+
+Used for password encryption and verification.
+
+Responsibilities
+
+✅ Encrypt passwords
+✅ Compare passwords securely
+
+Example
+new BCryptPasswordEncoder()
+Why Important?
+
+Never store plain passwords like:
+
+12345
+admin
+password
+
+Instead store encrypted:
+
+$2a$10$ABCDXYZ....
+Password Verification
+
+Spring compares:
+
+Entered Password
+VS
+Encrypted Stored Password
+7. Security Context
+What is it?
+
+Stores current logged-in user details.
+
+Think of it as:
+
+"Current session user information"
+Stored Inside
+SecurityContextHolder.getContext()
+Contains
+
+✅ Username
+✅ Roles
+✅ Authorities
+✅ Authentication status
+
+Example
+Authentication auth =
+SecurityContextHolder
+    .getContext()
+    .getAuthentication();
+
+System.out.println(auth.getName());
+
+Output:
+
+user
+Authentication vs Authorization 🔥
+Authentication	Authorization
+Who are you?	What can you access?
+Login process	Permission checking
+Username/password	Roles
+Example: login	Example: admin access
+Real Flow Example 🚀
+
+Suppose:
+
+GET /admin
+username = admin
+password = admin123
+Step-by-Step Flow
+Step 1
+
+Request enters:
+
+Security Filter Chain
+Step 2
+
+Authentication Filter extracts:
+
+admin/admin123
+Step 3
+
+Creates Authentication object.
+
+Step 4
+
+AuthenticationManager receives request.
+
+Step 5
+
+AuthenticationProvider verifies credentials.
+
+Step 6
+
+UserDetailsService loads admin details.
+
+Step 7
+
+PasswordEncoder compares password.
+
+Step 8
+
+Success → stored in SecurityContext.
+
+Step 9
+
+Authorization checks:
+
+Does user have ADMIN role?
+
+YES ✅
+
+Step 10
+
+Controller executes.
+
+Most Important Interview Line 🎯
+Spring Security works mainly using Filters,
+Authentication, and Authorization.
+Modern Industry Flow 🌍
+
+Nowadays companies mostly use:
+
+JWT Token Authentication
+
+Flow:
+
+Client Login
+    ↓
+JWT Token Generated
+    ↓
+Client sends token in every request
+    ↓
+Security Filter validates token
+    ↓
+SecurityContext updated
+    ↓
+API allowed
