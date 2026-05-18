@@ -1,7 +1,14 @@
 package security.example.security.controller;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 @RestController
 public class DemoController {
@@ -13,6 +20,22 @@ public class DemoController {
 	public String hello() {
 		return "HELLO FROM SPRING BOOT";
 	}
+	@PostMapping("/ola")
+	public String ola() {
+		return "OLA FROM SPRING BOOT";
+	}
+	@GetMapping("/csrf-token")
+	public Map<String, String> csrfToken(HttpServletRequest request) {
+	    CsrfToken token = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+
+	    Map<String, String> response = new HashMap<>();
+	    response.put("headerName", token.getHeaderName());
+	    response.put("parameterName", token.getParameterName());
+	    response.put("token", token.getToken());
+	    return response;
+	}
+	// localhost:8080/csrf-token
+	// localhost:8080/ola
 }
 /*
  * 

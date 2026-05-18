@@ -5,21 +5,27 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration
 public class SecurityConfig {
-	@Bean
-	public SecurityFilterChain securityFilterChain(HttpSecurity http) {
-		http
-		    .authorizeHttpRequests(auth -> auth
-		    		.requestMatchers("/hello").permitAll()
-		    		.requestMatchers("/hi").authenticated()
-		    		.anyRequest().permitAll()
-		    		)
-//		    .httpBasic(Customizer.withDefaults())
-		    .formLogin(Customizer.withDefaults());
-		return http.build();
-	}
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        http
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+            )
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/hello", "/hi", "/csrf-token").permitAll()
+                .requestMatchers("/ola").authenticated()
+                .anyRequest().permitAll()
+            )
+            .httpBasic(Customizer.withDefaults())
+            .formLogin(form -> form.disable());
+
+        return http.build();
+    }
 }
 /*
  * package security.example.security.config;
